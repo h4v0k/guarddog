@@ -7,6 +7,7 @@ Receive-only: nothing in this firmware transmits deauth, beacon or probe frames.
 
 | App | What it does |
 |---|---|
+| Quick Scan | One press, ~30 s: Bluetooth Classic inquiry, BLE and Wi-Fi sweep, then a summary. Big verdict line (SKIMMER? / N ALERTS / LOOKS CLEAN), the flagged devices (OK for details), and the device mix: Classic phones / audio-car / computers, BLE by vendor, APs / open / hidden, phones probing, deauth frames. Built for gas pumps and ATMs: it finds Bluetooth **Classic** skimmer modules (HC-05/HC-06/RN-42 names, HC-05 OUIs, HC-06 "2016:xx"-style addresses, unnamed uncategorized serial devices) that a BLE-only scan can't see. Logs to `/guarddog/quick.csv`. |
 | Detector | One screen for everything nearby that watches, tracks or attacks: Flock ALPR / Penguin, Raven + ShotSpotter, Axon / WatchGuard / Digital Ally body cams, Motorola + Genetec ALPR, Meta / Snap / Vuzix camera glasses, card-skimmer BT modules, drones (ASTM F3411 Remote ID over Wi-Fi beacon + BLE, decoded to UAS ID, drone position/altitude/speed and pilot position; DJI/Skydio/Parrot by MAC), FindMy / Tile / SmartTag / Google Find Hub tags, hacker gear (Flipper Zero, Pwnagotchi, WiFi Pineapple, ESP deauthers), optional Ring and pro/home cameras. Each signature carries Low/Med/High confidence. Full-screen alerts (Ignore / OK / Snooze 30 min), auto-snooze (after 3 alerts a device must come 7 dB closer), hunt mode (live dBm, warmer/colder, Geiger beeps). Logs to `/guarddog/detect.csv`. |
 | Wi-Fi Survey | Live AP list sorted by signal. Detail view: BSSID (flags randomized MACs), channel, RSSI, auth, pairwise/group cipher, PHY b/g/n/LR, WPS, country. Color bar: red = open/WEP, yellow = WPS/WPA1/TKIP, green = fine. |
 | Channel Map | AP count per 2.4 GHz channel, colored by strongest signal, with an overlap-weighted pick among 1/6/11. |
@@ -48,9 +49,13 @@ GitHub Actions builds on every push to `main`, uploads the merged image as an ar
 FAT32 microSD. Files go in `/guarddog/`:
 - `cap_NNNN.pcap` — 802.11 captures (linktype 105), open in Wireshark
 - `guard.csv` — Wi-Fi Threats alerts
+- `quick.csv` — Quick Scan summaries and flagged devices
 - `detect.csv` — Detector sightings (`uptime_s,source,type,match,id,rssi,name,lat,lon`)
 
 ## Notes and limits
+
+- Quick Scan runs the Bluetooth controller in dual mode over raw HCI. If you opened BLE Scanner or Detector first, it reboots straight into Quick Scan (NimBLE frees the Classic memory until reset). It only inquires and asks unnamed non-phone devices for their name; it never pairs or connects.
+- A clean Quick Scan means no *Bluetooth* skimmer nearby. Cellular skimmers, store-and-collect skimmers and slot shimmers don't show up on any scan: still check the pump seal and tug the card reader.
 
 - The ESP32 is 2.4 GHz only. 5 GHz networks and 5 GHz Flock radios are invisible to it.
 - Most Flock prefixes belong to radio-module vendors, so a prefix alone is Low confidence and won't pop an alert at the default Med+ level. Espressif and Samsung blocks are excluded so ordinary ESP32 gadgets and Samsung TVs don't read as Flock cameras.

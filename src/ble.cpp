@@ -117,6 +117,8 @@ void ble_start() {
   s->start(0, nullptr, false);
 }
 
+bool ble_used() { return bleInit; }
+
 void ble_stop() {
   if (!bleInit) return;
   NimBLEDevice::getScan()->stop();

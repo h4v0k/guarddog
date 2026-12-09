@@ -9,6 +9,7 @@ struct MenuItem {
 };
 
 static const MenuItem MENU[] = {
+    {"Quick Scan", col::accent, app_quick},
     {"Detector", col::bad, app_detector},
     {"Wi-Fi Survey", col::info, app_survey},
     {"Channel Map", col::info, app_channels},
@@ -55,6 +56,11 @@ void setup() {
   sd_begin();
   WiFi.mode(WIFI_STA);
   WiFi.disconnect();
+  if (quick_boot_pending()) {
+    beep(1600, 25);
+    app_quick();
+    leds_off();
+  }
   showMenu();
 }
 

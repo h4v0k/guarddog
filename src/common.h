@@ -7,7 +7,7 @@
 #include "esp_wifi.h"
 #include "sigs.h"
 
-#define SW_VERSION "1.1.0"
+#define SW_VERSION "1.2.0"
 
 // ---------- theme (RGB888) ----------
 namespace col {
@@ -131,6 +131,7 @@ void ble_start();
 void ble_stop();
 int ble_snapshot(BleDev* out, int max, uint32_t staleMs = 45000);
 const char* ble_vendor(uint16_t id);
+bool ble_used();  // NimBLE started this boot (Classic BT memory released)
 
 // ---------- apps ----------
 void app_survey();
@@ -142,3 +143,5 @@ void app_detector();
 void app_types();
 bool type_enabled(uint8_t t);
 void app_settings();
+void app_quick();
+bool quick_boot_pending();
