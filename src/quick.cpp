@@ -476,7 +476,9 @@ int verdictLevel(int& skim, int& serious, int& low) {
 
 void buildRows() {
   rowN = 0;
-  rows[rowN++] = {0, -1, "", 0};
+  memset(&rows[0], 0, sizeof(Row));
+  rows[0].idx = -1;
+  rowN = 1;
   std::sort(alerts, alerts + aN, [](const Alert& a, const Alert& b) {
     if ((a.type == DT_SKIMMER) != (b.type == DT_SKIMMER)) return a.type == DT_SKIMMER;
     if (a.conf != b.conf) return a.conf > b.conf;
