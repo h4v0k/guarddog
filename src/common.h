@@ -7,7 +7,7 @@
 #include "esp_wifi.h"
 #include "sigs.h"
 
-#define SW_VERSION "1.2.0"
+#define SW_VERSION "1.2.1"
 
 // ---------- theme (RGB888) ----------
 namespace col {

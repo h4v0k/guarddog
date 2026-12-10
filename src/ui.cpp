@@ -1,6 +1,7 @@
 #include "common.h"
 #include <Preferences.h>
 #include <Adafruit_NeoPixel.h>
+#include "logo.h"
 
 M5Canvas body(&M5.Display);
 Settings gSet;
@@ -270,22 +271,17 @@ void ui_toast(const char* msg, uint32_t color) {
 
 void ui_splash() {
   auto& d = M5.Display;
-  d.fillScreen(col::bg);
-  draw_foot(d, 66, 132, 38, col::accent);
-  d.setTextDatum(middle_left);
-  d.setFont(&fonts::FreeSansBold18pt7b);
-  d.setTextColor(col::text);
-  d.drawString("GUARD", 120, 92);
-  d.setTextColor(col::accent);
-  d.drawString("DOG", 120, 130);
-  d.setFont(&fonts::FreeSans9pt7b);
-  d.setTextColor(col::dim);
-  d.drawString("wireless recon  v" SW_VERSION, 122, 166);
-  d.setTextDatum(bottom_center);
+  d.fillScreen(0x0C101Au);  // logo background
+  d.drawJpg(LOGO_JPG, sizeof(LOGO_JPG), (SCR_W - LOGO_W) / 2, (SCR_H - LOGO_H) / 2);
   d.setFont(&fonts::Font2);
-  d.drawString("67SASQUATCH", SCR_W / 2, SCR_H - 6);
+  d.setTextColor(col::dim);
+  d.setTextDatum(bottom_right);
+  d.drawString("v" SW_VERSION, SCR_W - 4, SCR_H - 2);
+  d.setTextDatum(bottom_left);
+  d.drawString("67SASQUATCH", 4, SCR_H - 2);
   for (int i = 0; i < 10; i++) {
-    px.setPixelColor(i, 255, 110, 20);
+    if (i % 2) px.setPixelColor(i, 0, 200, 255);  // logo cyan
+    else px.setPixelColor(i, 255, 185, 0);        // logo amber
     px.show();
     delay(40);
   }

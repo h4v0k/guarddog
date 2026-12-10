@@ -1,5 +1,7 @@
 # Guard Dog
 
+<img src="assets/guarddog-logo.png" width="220" alt="Guard Dog logo">
+
 67SASQUATCH wireless recon firmware for the **M5Stack Fire** (also runs on M5Stack Core Basic/Gray).
 Receive-only: nothing in this firmware transmits deauth, beacon or probe frames.
 
