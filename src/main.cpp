@@ -51,8 +51,15 @@ void setup() {
   Serial.printf("[gd] heap after M5.begin: %u (max block %u)\n", ESP.getFreeHeap(), ESP.getMaxAllocHeap());
   M5.Display.setBrightness(gSet.bright);
   M5.Speaker.setVolume(90);
-  body.setColorDepth(8);
+  body.setColorDepth(4);
   if (!body.createSprite(SCR_W, BODY_H)) Serial.printf("[gd] SPRITE ALLOC FAILED\n");
+  body.createPalette();
+  {
+    static const uint32_t PAL[] = {col::bg,   col::panel, col::line, col::text, col::dim,   col::accent,
+                                   col::good, col::warn,  col::bad,  col::info, col::purple};
+    for (int i = 0; i < 16; i++) body.setPaletteColor(i, col::bg);
+    for (uint32_t c : PAL) body.setPaletteColor(c & 0xF, c);
+  }
   Serial.printf("[gd] heap after sprite: %u (max block %u)\n", ESP.getFreeHeap(), ESP.getMaxAllocHeap());
   leds_begin();
   ui_splash();

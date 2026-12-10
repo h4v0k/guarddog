@@ -18,10 +18,15 @@ struct ScanPeek : public WiFiScanClass {
   static wifi_ap_record_t* rec(int i) { return (wifi_ap_record_t*)_getScanInfoByIndex(i); }
 };
 
-static void scan_begin() {
-  esp_wifi_set_promiscuous(false);
-  WiFi.mode(WIFI_STA);
-  WiFi.disconnect();
+static void scan_begin(bool first = false) {
+  if (first) {
+    WiFi.mode(WIFI_STA);
+    esp_wifi_set_promiscuous(false);
+    WiFi.disconnect();
+    delay(100);
+  } else {
+    delay(200);  // back-to-back async scans fail (-2) if restarted instantly
+  }
   WiFi.scanDelete();
   int r = WiFi.scanNetworks(true, true, false, 160);
   Serial.printf("[gd] wifi scan start -> %d (mode=%d)\n", r, (int)WiFi.getMode());
@@ -139,7 +144,7 @@ void app_survey() {
   uint32_t doneAt = 0;
   ui_header("Wi-Fi Survey", col::info);
   ui_footer("^", "Details", "v");
-  scan_begin();
+  scan_begin(true);
   ui_header_note("scanning", col::accent);
   while (true) {
     Key k = ui_tick();
@@ -220,7 +225,7 @@ void app_channels() {
   std::vector<ApInfo> aps;
   ui_header("Channel Map", col::info);
   ui_footer("", "Rescan", "");
-  scan_begin();
+  scan_begin(true);
   ui_header_note("scanning", col::accent);
   bool scanning = true;
   uint32_t doneAt = 0;

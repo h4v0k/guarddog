@@ -213,7 +213,11 @@ void alertSound(uint8_t type) {
 void app_detector() {
   static BleDev snap[MAX_HIT];
   hits = (Hit*)calloc(MAX_HIT, sizeof(Hit));
-  if (!hits) return;
+  if (!hits) {
+    Serial.printf("[gd] detector: no memory for hit list (heap %u, max block %u)\n", ESP.getFreeHeap(), ESP.getMaxAllocHeap());
+    ui_toast("Out of memory", col::bad);
+    return;
+  }
   hitN = 0;
   memset(cacheT, 0, sizeof cacheT);
 

@@ -11,17 +11,21 @@
 
 // ---------- theme (RGB888) ----------
 namespace col {
-static constexpr uint32_t bg     = 0x0A0C0Fu;
-static constexpr uint32_t panel  = 0x181C23u;
-static constexpr uint32_t line   = 0x2A313Bu;
-static constexpr uint32_t text   = 0xE8ECF1u;
-static constexpr uint32_t dim    = 0x8A94A3u;
-static constexpr uint32_t accent = 0xFF7A1Au;  // squatch orange
-static constexpr uint32_t good   = 0x34D399u;
-static constexpr uint32_t warn   = 0xFBBF24u;
-static constexpr uint32_t bad    = 0xF43F5Eu;
-static constexpr uint32_t info   = 0x38BDF8u;
-static constexpr uint32_t purple = 0xA78BFAu;
+// The body sprite is 4-bit palette (30 KB instead of 61 KB: the Core Basic/Gray has no PSRAM).
+// LovyanGFX maps an RGB888 color drawn into a 4-bit sprite to palette index (color & 0xF),
+// so every color drawn into `body` must be one of these, each with a unique low nibble
+// (the last hex digit) = its palette slot. The display itself still gets the full RGB value.
+static constexpr uint32_t bg     = 0x0A0C10u;  // 0
+static constexpr uint32_t panel  = 0x181C21u;  // 1
+static constexpr uint32_t line   = 0x2A3132u;  // 2
+static constexpr uint32_t text   = 0xE8ECF3u;  // 3
+static constexpr uint32_t dim    = 0x8A94A4u;  // 4
+static constexpr uint32_t accent = 0xFF7A15u;  // 5 squatch orange
+static constexpr uint32_t good   = 0x34D396u;  // 6
+static constexpr uint32_t warn   = 0xFBBF27u;  // 7
+static constexpr uint32_t bad    = 0xF43F58u;  // 8
+static constexpr uint32_t info   = 0x38BDF9u;  // 9
+static constexpr uint32_t purple = 0xA78BFAu;  // 10
 }  // namespace col
 
 // ---------- layout ----------

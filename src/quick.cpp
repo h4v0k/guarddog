@@ -421,8 +421,8 @@ void ingestW(const FrameInfo& f) {
 }
 
 // ================= UI =================
-enum Phase { PH_CLASSIC, PH_NAMES, PH_BLE, PH_WIFI, PH_DONE };
-const char* PH_NAME[] = {"Bluetooth Classic", "Asking names", "Bluetooth LE", "Wi-Fi", "Done"};
+enum Phase { PH_WIFI, PH_CLASSIC, PH_NAMES, PH_BLE, PH_DONE };
+const char* PH_NAME[] = {"Wi-Fi", "Bluetooth Classic", "Asking names", "Bluetooth LE", "Done"};
 
 bool drawProgress(Phase ph, float frac, const char* note) {
   body.fillScreen(col::bg);
@@ -633,6 +633,27 @@ bool runScan() {
   ui_footer("", "hold: stop", "");
   leds_base(0x301000);
 
+  // ---- Wi-Fi (passive, channel hopping) ----
+  sniff_start(1, wantW);
+  sniff_hop(true, 200);
+  uint32_t t0 = millis();
+  FrameInfo f;
+  while (millis() - t0 < 9000) {
+    while (sniff_pop(f)) ingestW(f);
+    if (drawProgress(PH_WIFI, (millis() - t0) / 9000.0f, "Flock, Axon, rogue APs")) {
+      sniff_stop();
+      return false;
+    }
+    delay(100);
+  }
+  while (sniff_pop(f)) ingestW(f);
+  deauthN = gStats.deauth + gStats.disassoc;
+  Serial.printf("[gd] quick: wifi pkts=%u beacons=%u aps=%d\n", (unsigned)gStats.pkts, (unsigned)gStats.beacons, apN);
+  sniff_stop();
+  WiFi.mode(WIFI_OFF);  // free the Wi-Fi stack before starting Bluetooth
+  if (deauthN >= 20) addAlert(DT_HACKER, CF_MED, 'W', "Deauth flood", "broadcast", "", 0);
+
+
   // ---- Bluetooth Classic + BLE over raw HCI ----
   Serial.printf("[gd] quick: bt status %d\n", (int)esp_bt_controller_get_status());
   btOk = btUp();
@@ -700,6 +721,7 @@ bool runScan() {
     se[0] = 0;
     hciCmd(0x200C, se, 2);
     btDown();
+    Serial.printf("[gd] quick: ble=%d heap=%u\n", (int)lN, ESP.getFreeHeap());
     for (int i = 0; i < lN; i++) {
       const LDev& d = ldev[i];
       if (!d.type) continue;
@@ -708,25 +730,6 @@ bool runScan() {
       addAlert(d.type, d.conf, 'B', d.label, id, d.name, d.rssi);
     }
   }
-
-  // ---- Wi-Fi (passive, channel hopping) ----
-  sniff_start(1, wantW);
-  sniff_hop(true, 200);
-  uint32_t t0 = millis();
-  FrameInfo f;
-  while (millis() - t0 < 9000) {
-    while (sniff_pop(f)) ingestW(f);
-    if (drawProgress(PH_WIFI, (millis() - t0) / 9000.0f, "Flock, Axon, rogue APs")) {
-      sniff_stop();
-      return false;
-    }
-    delay(100);
-  }
-  while (sniff_pop(f)) ingestW(f);
-  deauthN = gStats.deauth + gStats.disassoc;
-  Serial.printf("[gd] quick: ble=%d wifi pkts=%u beacons=%u aps=%d\n", (int)lN, (unsigned)gStats.pkts, (unsigned)gStats.beacons, apN);
-  sniff_stop();
-  if (deauthN >= 20) addAlert(DT_HACKER, CF_MED, 'W', "Deauth flood", "broadcast", "", 0);
 
   // ---- log + signal ----
   int skim, serious, low;
