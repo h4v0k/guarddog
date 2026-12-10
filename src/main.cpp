@@ -47,16 +47,20 @@ void setup() {
   cfg.serial_baudrate = 115200;
   M5.begin(cfg);
   settings_load();
-  Serial.printf("\n[gd] Guard Dog v%s board=%d heap=%u psram=%u\n", SW_VERSION, (int)M5.getBoard(), ESP.getFreeHeap(), ESP.getPsramSize());
+  Serial.printf("\n[gd] Guard Dog v%s board=%d psram=%u\n", SW_VERSION, (int)M5.getBoard(), ESP.getPsramSize());
+  Serial.printf("[gd] heap after M5.begin: %u (max block %u)\n", ESP.getFreeHeap(), ESP.getMaxAllocHeap());
   M5.Display.setBrightness(gSet.bright);
   M5.Speaker.setVolume(90);
   body.setColorDepth(8);
-  body.createSprite(SCR_W, BODY_H);
+  if (!body.createSprite(SCR_W, BODY_H)) Serial.printf("[gd] SPRITE ALLOC FAILED\n");
+  Serial.printf("[gd] heap after sprite: %u (max block %u)\n", ESP.getFreeHeap(), ESP.getMaxAllocHeap());
   leds_begin();
   ui_splash();
   sd_begin();
-  WiFi.mode(WIFI_STA);
-  WiFi.disconnect();
+  // Wi-Fi stays off until an app needs it: on a Core without PSRAM the Wi-Fi stack's
+  // buffers plus the screen sprite left ~20 KB, too little for scans, BT or the sniffer queue.
+  WiFi.mode(WIFI_OFF);
+  Serial.printf("[gd] heap ready: %u (max block %u)\n", ESP.getFreeHeap(), ESP.getMaxAllocHeap());
   if (quick_boot_pending()) {
     beep(1600, 25);
     app_quick();
@@ -75,9 +79,10 @@ void loop() {
     drawMenu();
   } else if (k == K_OK) {
     beep(1600, 25);
-    Serial.printf("[gd] open %s heap=%u\n", MENU[sel].name, ESP.getFreeHeap());
+    Serial.printf("[gd] open %s heap=%u (max block %u)\n", MENU[sel].name, ESP.getFreeHeap(), ESP.getMaxAllocHeap());
     MENU[sel].fn();
-    Serial.printf("[gd] back to menu\n");
+    WiFi.mode(WIFI_OFF);  // give the Wi-Fi stack's memory back between apps
+    Serial.printf("[gd] back to menu heap=%u (max block %u)\n", ESP.getFreeHeap(), ESP.getMaxAllocHeap());
     leds_off();
     beep(1100, 25);
     showMenu();

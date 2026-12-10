@@ -778,8 +778,13 @@ void app_quick() {
       return;
     }
   }
+  auto release = [] {
+    free(cdev), free(ldev), free(aps), free(clients), free(alerts);
+    cdev = nullptr, ldev = nullptr, aps = nullptr, clients = nullptr, alerts = nullptr;
+  };
   if (!runScan()) {
     leds_off();
+    release();
     return;
   }
   buildRows();
@@ -822,4 +827,5 @@ void app_quick() {
     }
   }
   leds_off();
+  release();
 }

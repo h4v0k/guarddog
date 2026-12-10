@@ -137,7 +137,11 @@ static void rxCb(void* buf, wifi_promiscuous_pkt_type_t type) {
 void sniff_reset_stats() { memset((void*)&gStats, 0, sizeof(gStats)); }
 
 void sniff_start(uint8_t ch, FrameFilter filter) {
-  if (!q) q = xQueueCreate(48, sizeof(FrameInfo));
+  if (!q) q = xQueueCreate(24, sizeof(FrameInfo));
+  if (!q) {
+    Serial.printf("[gd] sniff queue alloc failed (heap %u)\n", ESP.getFreeHeap());
+    return;
+  }
   xQueueReset(q);
   sniff_reset_stats();
   gFilter = filter;
@@ -148,13 +152,15 @@ void sniff_start(uint8_t ch, FrameFilter filter) {
   flt.filter_mask = WIFI_PROMIS_FILTER_MASK_MGMT | WIFI_PROMIS_FILTER_MASK_DATA;
   esp_wifi_set_promiscuous_filter(&flt);
   esp_wifi_set_promiscuous_rx_cb(&rxCb);
-  esp_wifi_set_promiscuous(true);
+  esp_err_t pe = esp_wifi_set_promiscuous(true);
+  Serial.printf("[gd] sniff start ch%d -> %d heap=%u\n", ch, pe, ESP.getFreeHeap());
   hopping = false;
   running = true;
   sniff_channel(ch);
 }
 
 void sniff_stop() {
+  if (!running) return;
   pcap_stop();
   esp_wifi_set_promiscuous(false);
   gFilter = nullptr;
