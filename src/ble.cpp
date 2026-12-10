@@ -2,6 +2,7 @@
 #include "common.h"
 #include <NimBLEDevice.h>
 #include <algorithm>
+#include "esp_bt.h"
 
 #define MAX_BLE 80
 static BleDev devs[MAX_BLE];
@@ -102,7 +103,9 @@ static ScanCB scanCb;
 void ble_start() {
   if (!mtx) mtx = xSemaphoreCreateMutex();
   if (!bleInit) {
+    Serial.printf("[gd] NimBLE init (ctrl status %d)\n", (int)esp_bt_controller_get_status());
     NimBLEDevice::init("");
+    Serial.printf("[gd] NimBLE init done\n");
     bleInit = true;
   }
   xSemaphoreTake(mtx, portMAX_DELAY);

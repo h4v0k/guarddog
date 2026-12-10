@@ -303,9 +303,14 @@ bool hciCmd(uint16_t op, const uint8_t* prm = nullptr, uint8_t plen = 0, uint32_
 bool btUp() {
   if (esp_bt_controller_get_status() == ESP_BT_CONTROLLER_STATUS_IDLE) {
     esp_bt_controller_config_t cfg = BT_CONTROLLER_INIT_CONFIG_DEFAULT();
+    Serial.printf("[gd] bt cfg mode=%d\n", cfg.mode);
     if (!(cfg.mode & ESP_BT_MODE_CLASSIC_BT)) return false;
-    if (esp_bt_controller_init(&cfg) != ESP_OK) return false;
-    if (esp_bt_controller_enable((esp_bt_mode_t)cfg.mode) != ESP_OK) {
+    esp_err_t e = esp_bt_controller_init(&cfg);
+    Serial.printf("[gd] bt init -> %d\n", e);
+    if (e != ESP_OK) return false;
+    e = esp_bt_controller_enable((esp_bt_mode_t)cfg.mode);
+    Serial.printf("[gd] bt enable -> %d\n", e);
+    if (e != ESP_OK) {
       esp_bt_controller_deinit();
       return false;
     }
@@ -314,7 +319,9 @@ bool btUp() {
   }
   static esp_vhci_host_callback_t cb = {onAvail, onRecv};
   esp_vhci_host_register_callback(&cb);
-  if (!hciCmd(0x0C03)) return false;  // Reset
+  bool rst = hciCmd(0x0C03);
+  Serial.printf("[gd] hci reset -> %d\n", rst);
+  if (!rst) return false;  // Reset
   // event mask: spec default + Inquiry Result w/ RSSI (33) + Extended Inquiry Result (54) + LE Meta (61)
   uint64_t m = 0x00001FFFFFFFFFFFull | (1ull << 33) | (1ull << 54) | (1ull << 61);
   uint8_t em[8];
@@ -627,7 +634,9 @@ bool runScan() {
   leds_base(0x301000);
 
   // ---- Bluetooth Classic + BLE over raw HCI ----
+  Serial.printf("[gd] quick: bt status %d\n", (int)esp_bt_controller_get_status());
   btOk = btUp();
+  Serial.printf("[gd] quick: btOk=%d\n", btOk);
   if (!btOk && esp_bt_controller_get_status() != ESP_BT_CONTROLLER_STATUS_IDLE) btDown();
   if (btOk) {
     inqDone = false;
@@ -668,6 +677,7 @@ bool runScan() {
       uint32_t t1 = millis();
       while (!nameDone && millis() - t1 < 3000) delay(20);
     }
+    Serial.printf("[gd] quick: classic devices=%d\n", (int)cN);
     for (int i = 0; i < cN; i++) {
       SigHit h = classifyC(cdev[i]);
       char id[18];
@@ -714,6 +724,7 @@ bool runScan() {
   }
   while (sniff_pop(f)) ingestW(f);
   deauthN = gStats.deauth + gStats.disassoc;
+  Serial.printf("[gd] quick: ble=%d wifi pkts=%u beacons=%u aps=%d\n", (int)lN, (unsigned)gStats.pkts, (unsigned)gStats.beacons, apN);
   sniff_stop();
   if (deauthN >= 20) addAlert(DT_HACKER, CF_MED, 'W', "Deauth flood", "broadcast", "", 0);
 

@@ -240,6 +240,7 @@ void app_detector() {
 
   ui_header("Detector", col::bad);
   footer();
+  Serial.printf("[gd] detector start\n");
   sniff_start(1, want);
   sniff_hop(true, 230);
   ble_start();

@@ -47,6 +47,7 @@ void setup() {
   cfg.serial_baudrate = 115200;
   M5.begin(cfg);
   settings_load();
+  Serial.printf("\n[gd] Guard Dog v%s board=%d heap=%u psram=%u\n", SW_VERSION, (int)M5.getBoard(), ESP.getFreeHeap(), ESP.getPsramSize());
   M5.Display.setBrightness(gSet.bright);
   M5.Speaker.setVolume(90);
   body.setColorDepth(8);
@@ -74,7 +75,9 @@ void loop() {
     drawMenu();
   } else if (k == K_OK) {
     beep(1600, 25);
+    Serial.printf("[gd] open %s heap=%u\n", MENU[sel].name, ESP.getFreeHeap());
     MENU[sel].fn();
+    Serial.printf("[gd] back to menu\n");
     leds_off();
     beep(1100, 25);
     showMenu();

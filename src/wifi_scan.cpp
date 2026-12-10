@@ -23,7 +23,8 @@ static void scan_begin() {
   WiFi.mode(WIFI_STA);
   WiFi.disconnect();
   WiFi.scanDelete();
-  WiFi.scanNetworks(true, true, false, 160);
+  int r = WiFi.scanNetworks(true, true, false, 160);
+  Serial.printf("[gd] wifi scan start -> %d (mode=%d)\n", r, (int)WiFi.getMode());
 }
 
 // returns true when a fresh result set landed in `out`
@@ -31,9 +32,11 @@ static bool scan_poll(std::vector<ApInfo>& out) {
   int n = WiFi.scanComplete();
   if (n == WIFI_SCAN_RUNNING) return false;
   if (n < 0) {
+    Serial.printf("[gd] wifi scan failed (%d), restarting\n", n);
     scan_begin();
     return false;
   }
+  Serial.printf("[gd] wifi scan done: %d APs\n", n);
   out.clear();
   for (int i = 0; i < n; i++) {
     wifi_ap_record_t* r = ScanPeek::rec(i);
